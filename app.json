@@ -8,7 +8,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.mydbops.expensetracker"
+      "bundleIdentifier": "com.mydbops.expensetracker",
+      "entitlements": {
+        "com.apple.developer.usernotifications.time-sensitive": true
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -36,7 +39,10 @@
         {
           "color": "#2563eb",
           "defaultChannel": "reminders",
-          "enableRemoteNotifications": false
+          "enableRemoteNotifications": false,
+          "sounds": [
+            "./assets/sounds/alarm.wav"
+          ]
         }
       ],
       "expo-asset",

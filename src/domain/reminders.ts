@@ -8,6 +8,38 @@ export interface ReminderContext {
   hasExpenseToday: boolean;
 }
 
+export const DEFAULT_REMINDER_NOTE = 'No expenses recorded yet. Take 10 seconds to keep your cycle accurate.';
+/** How many times an ignored alarm rings again, and how far apart. */
+export const ALARM_REPEATS = 2;
+export const ALARM_REPEAT_GAP_MIN = 5;
+
+/** Alarm mode is on unless explicitly turned off (older settings have no flag). */
+export function isAlarmMode(settings: ReminderSettings): boolean {
+  return settings.alarm !== false;
+}
+
+/** The text shown in the reminder: the user's note, or the default. */
+export function reminderNote(settings: ReminderSettings): string {
+  const n = settings.note?.trim();
+  return n ? n : DEFAULT_REMINDER_NOTE;
+}
+
+/**
+ * Follow-up rings for an ignored alarm: `ALARM_REPEATS` times, `ALARM_REPEAT_GAP_MIN` apart, kept
+ * on the same day and before the quiet hour. Empty when alarm mode is off.
+ */
+export function alarmFollowUps(at: Date, settings: ReminderSettings): Date[] {
+  if (!isAlarmMode(settings)) return [];
+  const quiet = new Date(at.getFullYear(), at.getMonth(), at.getDate(), settings.quietFromHour, 0, 0, 0);
+  const out: Date[] = [];
+  for (let i = 1; i <= ALARM_REPEATS; i++) {
+    const t = new Date(at.getTime() + i * ALARM_REPEAT_GAP_MIN * 60000);
+    if (dayKey(t) !== dayKey(at) || t > quiet) break;
+    out.push(t);
+  }
+  return out;
+}
+
 export function reminderTimeOn(day: Date, settings: ReminderSettings): Date {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate(), settings.hour, settings.minute, 0, 0);
 }
@@ -15,7 +47,7 @@ export function reminderTimeOn(day: Date, settings: ReminderSettings): Date {
 /** True if today's reminder has been resolved: an expense was added or "no spending" was confirmed. */
 export function isResolvedToday(ctx: ReminderContext): boolean {
   const key = dayKey(ctx.now);
-  return ctx.hasExpenseToday || ctx.state.noSpendDays.includes(key);
+  return ctx.hasExpenseToday || ctx.state.noSpendDays.includes(key) || ctx.state.dismissedDate === key;
 }
 
 /**
@@ -90,6 +122,11 @@ export function markNoSpend(state: ReminderState, now: Date): ReminderState {
 
 export function snooze(state: ReminderState, at: Date): ReminderState {
   return { ...state, snoozeUntil: at.toISOString(), lastPromptDate: dayKey(at) };
+}
+
+/** Silences the rest of today's rings without recording a no-spend day. */
+export function dismissToday(state: ReminderState, now: Date): ReminderState {
+  return { ...state, dismissedDate: dayKey(now), snoozeUntil: null, lastPromptDate: dayKey(now) };
 }
 
 export function markPrompted(state: ReminderState, now: Date): ReminderState {

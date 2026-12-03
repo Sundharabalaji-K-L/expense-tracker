@@ -53,10 +53,10 @@ export function Hero({ children, tone = 'blue', style, color }: { children: Reac
 export function HeroMini({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
   return (
     <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.13)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', borderRadius: 12, paddingVertical: 9, paddingHorizontal: 11 }}>
-      <Txt v="caption" color="rgba(255,255,255,0.78)">{label}</Txt>
+      <Txt v="caption" color="rgba(255,255,255,0.78)" numberOfLines={1}>{label}</Txt>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}>
         {icon}
-        <Txt v="bodyStrong" color="#fff" tabular style={{ fontWeight: '700' }}>{value}</Txt>
+        <Txt v="bodyStrong" color="#fff" tabular numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontWeight: '700', flexShrink: 1 }}>{value}</Txt>
       </View>
     </View>
   );
@@ -67,16 +67,16 @@ export function KpiTile({ label, value, tone, delta, icon, style }: { label: str
   const fg = tone === 'income' ? colors.incomeInk : tone === 'expense' ? colors.expenseInk : tone === 'primary' ? colors.primaryInk : colors.ink;
   const soft = tone === 'income' ? colors.incomeSoft : tone === 'expense' ? colors.expenseSoft : colors.primarySoft;
   return (
-    <View style={[{ flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 12 }, style]}>
+    <View style={[{ flex: 1, minWidth: 0, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 10 }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {icon ? (
           <View style={{ width: 18, height: 18, borderRadius: 6, backgroundColor: soft, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name={icon} size={11} color={fg} />
           </View>
         ) : null}
-        <Txt v="label" numberOfLines={1} style={{ fontSize: 10 }}>{label}</Txt>
+        <Txt v="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3} style={{ fontSize: 10, flexShrink: 1 }}>{label}</Txt>
       </View>
-      <Txt v="h2" color={fg} tabular numberOfLines={1} style={{ marginTop: 5, fontSize: 17 }}>{value}</Txt>
+      <Txt v="h2" color={fg} tabular numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.3} style={{ marginTop: 5, fontSize: 17 }}>{value}</Txt>
       {delta ? <Txt v="caption" style={{ marginTop: 2 }}>{delta}</Txt> : null}
     </View>
   );

@@ -71,6 +71,13 @@ export interface ReminderSettings {
   minute: number;
   /** Hour (0-23) after which "remind me later" slots are not offered. */
   quietFromHour: number;
+  /**
+   * Alarm-style reminder: loud alarm channel, can't be swiped away, and rings again if ignored.
+   * Optional so settings saved before this field existed still load (treated as on).
+   */
+  alarm?: boolean;
+  /** The user's own note shown in the reminder; empty or missing uses the default text. */
+  note?: string;
 }
 
 export interface BudgetAlertSettings {
@@ -84,6 +91,12 @@ export interface Settings {
   theme: ThemeMode;
   cycleMode: CycleMode;
   cycleStartDay: CycleStartDay;
+  /**
+   * Per-month salary dates that override `cycleStartDay`, keyed by the month the salary is
+   * credited in (yyyy-MM) with the day of that month as the value. Optional so settings saved
+   * before this field existed still load.
+   */
+  cycleOverrides?: Record<string, number>;
   reminder: ReminderSettings;
   budgetAlerts: BudgetAlertSettings;
 }
@@ -95,6 +108,8 @@ export interface ReminderState {
   snoozeUntil: string | null;
   /** yyyy-MM-dd of the last day an in-app prompt was shown. */
   lastPromptDate: string | null;
+  /** yyyy-MM-dd the user chose "Dismiss for today": no more rings that day. Optional for older saved state. */
+  dismissedDate?: string | null;
 }
 
 export interface DateRange {
@@ -110,7 +125,8 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   cycleMode: 'salary',
   cycleStartDay: 'last',
-  reminder: { enabled: true, hour: 20, minute: 30, quietFromHour: 23 },
+  cycleOverrides: {},
+  reminder: { enabled: true, hour: 20, minute: 30, quietFromHour: 23, alarm: true, note: '' },
   budgetAlerts: { enabled: true, thresholds: [80, 100] },
 };
 

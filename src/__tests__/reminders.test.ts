@@ -1,4 +1,4 @@
-import { isResolvedToday, markNoSpend, markPrompted, nextReminderDates, pruneReminderState, reminderTimeOn, shouldPromptNow, snooze, snoozeOptions, type ReminderContext } from '@/domain/reminders';
+import { alarmFollowUps, DEFAULT_REMINDER_NOTE, dismissToday, isAlarmMode, isResolvedToday, markNoSpend, markPrompted, nextReminderDates, pruneReminderState, reminderTimeOn, shouldPromptNow, snooze, snoozeOptions, reminderNote, type ReminderContext } from '@/domain/reminders';
 import { classifyResponse } from '@/services/notifications';
 import { DEFAULT_REMINDER_STATE, type ReminderSettings } from '@/domain/types';
 
@@ -87,5 +87,41 @@ describe('daily reminder rules', () => {
     expect(classifyResponse(resp('later'))).toBe('later');
     expect(classifyResponse(resp('expo.modules.notifications.actions.DEFAULT'))).toBe('open');
     expect(classifyResponse(resp('add', 'budget'))).toBeNull();
+  });
+});
+
+describe('alarm-style reminder', () => {
+  const hm = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+  test('alarm mode is on by default, including for settings saved before the flag existed', () => {
+    expect(isAlarmMode(settings)).toBe(true);
+    expect(isAlarmMode({ ...settings, alarm: false })).toBe(false);
+  });
+
+  test('an ignored alarm rings again twice, 5 minutes apart', () => {
+    expect(alarmFollowUps(at(20, 30), settings).map(hm)).toEqual(['20:35', '20:40']);
+  });
+
+  test('follow-up rings stop at the quiet hour and never spill into tomorrow', () => {
+    expect(alarmFollowUps(at(22, 57), settings).map(hm)).toEqual([]);
+    expect(alarmFollowUps(at(22, 52), settings).map(hm)).toEqual(['22:57']);
+    expect(alarmFollowUps(new Date(2026, 10, 9, 23, 58), { ...settings, quietFromHour: 24 })).toEqual([]);
+  });
+
+  test('no follow-ups when alarm mode is off', () => {
+    expect(alarmFollowUps(at(20, 30), { ...settings, alarm: false })).toEqual([]);
+  });
+
+  test('uses the user note, falling back to the default', () => {
+    expect(reminderNote({ ...settings, note: '  Check the UPI app  ' })).toBe('Check the UPI app');
+    expect(reminderNote({ ...settings, note: '   ' })).toBe(DEFAULT_REMINDER_NOTE);
+    expect(reminderNote(settings)).toBe(DEFAULT_REMINDER_NOTE);
+  });
+
+  test('"Dismiss for today" resolves today only', () => {
+    const state = dismissToday(DEFAULT_REMINDER_STATE, at(20, 31));
+    expect(isResolvedToday(ctx({ state }))).toBe(true);
+    expect(isResolvedToday(ctx({ state, now: new Date(2026, 10, 10, 21) }))).toBe(false);
+    expect(nextReminderDates(ctx({ now: at(19), state }))[0].getDate()).toBe(10);
   });
 });

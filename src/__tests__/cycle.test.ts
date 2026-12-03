@@ -100,3 +100,40 @@ describe('financial cycle', () => {
     expect(describeCycleConfig({ mode: 'salary', startDay: 22 })).toMatch(/22nd/);
   });
 });
+
+describe('per-month salary date overrides', () => {
+  const d = (y: number, m: number, day: number) => new Date(y, m - 1, day);
+  const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  // Default: 31st (clamped to the last day). Salary came early on 28 Nov 2026.
+  const cfg: CycleConfig = { mode: 'salary', startDay: 31, overrides: { '2026-11': 28 } };
+
+  test('an override moves that month\'s start and ends the previous cycle the day before', () => {
+    const prev = getCycle(d(2026, 11, 27), cfg);
+    expect(iso(prev.start)).toBe('2026-10-31');
+    expect(iso(prev.end)).toBe('2026-11-28');
+    const cur = getCycle(d(2026, 11, 28), cfg);
+    expect(iso(cur.start)).toBe('2026-11-28');
+    expect(iso(cur.end)).toBe('2026-12-31');
+  });
+
+  test('months without an override keep the default day', () => {
+    expect(iso(cycleStartInMonth(2026, 11, cfg))).toBe('2026-12-31');
+    expect(iso(cycleStartInMonth(2027, 1, cfg))).toBe('2027-02-28');
+  });
+
+  test('shifting and recent cycles respect overrides', () => {
+    const cur = getCycle(d(2026, 12, 5), cfg);
+    expect(iso(previousCycle(cur, cfg).start)).toBe('2026-10-31');
+    expect(iso(nextCycle(cur, cfg).start)).toBe('2026-12-31');
+    expect(recentCycles(d(2026, 12, 5), 2, cfg).map((c) => iso(c.start))).toEqual(['2026-10-31', '2026-11-28']);
+  });
+
+  test('an out-of-range override is clamped into its month', () => {
+    expect(iso(cycleStartInMonth(2027, 1, { mode: 'salary', startDay: 1, overrides: { '2027-02': 31 } }))).toBe('2027-02-28');
+  });
+
+  test('overrides are ignored in calendar mode and counted in the description', () => {
+    expect(iso(cycleStartInMonth(2026, 10, { mode: 'calendar', startDay: 1, overrides: { '2026-11': 28 } }))).toBe('2026-11-01');
+    expect(describeCycleConfig(cfg)).toMatch(/1 custom month$/);
+  });
+});

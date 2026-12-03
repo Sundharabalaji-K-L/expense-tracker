@@ -70,7 +70,8 @@ export function Ring({ value, size = 64, stroke = 8, color, label }: { value: nu
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.surface3} strokeWidth={stroke} fill="none" />
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeDasharray={`${(pct / 100) * c} ${c}`} strokeLinecap="round" />
       </Svg>
-      <Txt v="small" style={{ fontWeight: '800' }}>{label ?? `${Math.round(pct)}%`}</Txt>
+      {/* Stay inside the ring even with large system font sizes. */}
+      <Txt v="small" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2} center style={{ fontWeight: '800', maxWidth: size - stroke * 2 - 4 }}>{label ?? `${Math.round(pct)}%`}</Txt>
     </View>
   );
 }

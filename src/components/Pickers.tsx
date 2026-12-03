@@ -34,7 +34,7 @@ export function PeriodSheet({ visible, onClose }: { visible: boolean; onClose: (
   const [customOpen, setCustomOpen] = useState(false);
   const cfg = cycleConfigFromSettings(settings);
   const current = getCycle(new Date(), cfg);
-  const options = useMemo(() => [0, -1, -2, -3, -4, -5].map((off) => ({ off, cycle: off === 0 ? current : shiftCycle(current, off, cfg) })), [current.key, cfg.mode, cfg.startDay]); // eslint-disable-line react-hooks/exhaustive-deps
+  const options = useMemo(() => [0, -1, -2, -3, -4, -5].map((off) => ({ off, cycle: off === 0 ? current : shiftCycle(current, off, cfg) })), [current.key, cfg.mode, cfg.startDay, cfg.overrides]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <Sheet visible={visible} onClose={onClose} title="Select period" subtitle={settings.cycleMode === 'calendar' ? 'Calendar months' : 'Your salary cycles'}>

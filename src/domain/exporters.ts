@@ -1,9 +1,44 @@
 import { format } from 'date-fns';
 import { expenseByCategory, totals, sortByDateDesc } from './analytics';
 import type { BudgetProgress } from './budgets';
+import type { Cycle } from './cycle';
 import { fromLocalISO } from './dates';
 import { formatMoney } from './money';
-import type { Account, Category, Transaction } from './types';
+import type { Account, Category, DateRange, Transaction } from './types';
+
+/** The period an export covers: everything, one month (financial cycle), or a custom date range. */
+export type ExportPeriod =
+  | { kind: 'all' }
+  | { kind: 'month'; cycle: Cycle }
+  | { kind: 'dates'; start: Date; endInclusive: Date };
+
+export interface ResolvedExportPeriod {
+  /** Filter range, or null for all time. `end` is exclusive. */
+  range: DateRange | null;
+  /** Human label for the file header and summary, e.g. "Nov 2026" or "3 Nov – 18 Nov 2026". */
+  label: string;
+  /** Filename-safe tag, e.g. "all-time", "2026-11", "2026-11-03_to_2026-11-18". */
+  fileTag: string;
+}
+
+/**
+ * Turns the user's period choice into a filter range, a label and a filename tag. A month is a
+ * financial cycle (the calendar month in calendar mode), named after the month it starts in.
+ */
+export function resolveExportPeriod(p: ExportPeriod, calendarMode: boolean): ResolvedExportPeriod {
+  if (p.kind === 'all') return { range: null, label: 'All time', fileTag: 'all-time' };
+  if (p.kind === 'month') {
+    const name = format(p.cycle.start, 'MMM yyyy');
+    return { range: { start: p.cycle.start, end: p.cycle.end }, label: calendarMode ? name : `${name} cycle (${p.cycle.label})`, fileTag: format(p.cycle.start, 'yyyy-MM') };
+  }
+  const [a, b] = p.start <= p.endInclusive ? [p.start, p.endInclusive] : [p.endInclusive, p.start];
+  const start = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+  const end = new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1);
+  const same = start.getTime() === new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime();
+  const label = same ? format(start, 'd MMM yyyy') : `${format(start, start.getFullYear() === b.getFullYear() ? 'd MMM' : 'd MMM yyyy')} – ${format(b, 'd MMM yyyy')}`;
+  const fileTag = same ? format(start, 'yyyy-MM-dd') : `${format(start, 'yyyy-MM-dd')}_to_${format(b, 'yyyy-MM-dd')}`;
+  return { range: { start, end }, label, fileTag };
+}
 
 export interface ExportContext {
   accounts: Account[];
