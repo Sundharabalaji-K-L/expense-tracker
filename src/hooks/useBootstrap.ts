@@ -6,7 +6,7 @@ import { useStore } from '@/store/useStore';
 import { useAuth } from '@/store/useAuth';
 import { startAuthListener } from '@/services/auth';
 import { reconcileNow } from '@/services/sync';
-import { addResponseListener, buildReminderContext, initNotifications, syncReminderSchedule, type ReminderAction } from '@/services/notifications';
+import { addReminderReceivedListener, addResponseListener, buildReminderContext, initNotifications, isReminderScreenOpen, syncReminderSchedule, type ReminderAction } from '@/services/notifications';
 
 /**
  * Wires authentication, cloud sync, notifications and the daily reminder to the store.
@@ -40,6 +40,7 @@ export function useBootstrap() {
   useEffect(() => {
     if (!hydrated || !onboarded || !user) return;
     let unsubscribeResponses = () => undefined as void;
+    let unsubscribeReceived = () => undefined as void;
 
     const handle = (action: ReminderAction) => {
       const store = useStore.getState();
@@ -52,7 +53,8 @@ export function useBootstrap() {
         router.push('/transaction/edit?type=expense');
         return;
       }
-      router.push(action === 'later' ? '/reminder?mode=later' : '/reminder');
+      if (action === 'later') router.push('/reminder?mode=later');
+      else if (!isReminderScreenOpen()) router.push('/reminder');
     };
 
     const checkPrompt = () => {
@@ -60,7 +62,7 @@ export function useBootstrap() {
       const now = new Date();
       store.setReminderState((s) => pruneReminderState(s, now));
       const ctx = buildReminderContext(now);
-      if (shouldPromptNow(ctx)) {
+      if (shouldPromptNow(ctx) && !isReminderScreenOpen()) {
         store.setReminderState((s) => markPrompted(s, now));
         router.push('/reminder');
       }
@@ -69,6 +71,10 @@ export function useBootstrap() {
     (async () => {
       await initNotifications();
       unsubscribeResponses = addResponseListener(handle);
+      // Reminder rang while the app is open: show the full-screen alarm instead of just a banner.
+      unsubscribeReceived = addReminderReceivedListener(() => {
+        if (!isReminderScreenOpen()) router.push('/reminder');
+      });
       await syncReminderSchedule();
       // On web there are no OS notifications: the in-app prompt is the reminder.
       if (Platform.OS === 'web') checkPrompt();
@@ -95,6 +101,7 @@ export function useBootstrap() {
 
     return () => {
       unsubscribeResponses();
+      unsubscribeReceived();
       sub.remove();
       unsubscribeStore();
       if (interval) clearInterval(interval);

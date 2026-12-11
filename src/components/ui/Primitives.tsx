@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Icon } from './Icon';
@@ -8,11 +8,15 @@ import { Txt } from './Txt';
 
 export function Screen({ children, scroll = true, padded = true, style, contentStyle, edges }: { children: React.ReactNode; scroll?: boolean; padded?: boolean; style?: StyleProp<ViewStyle>; contentStyle?: StyleProp<ViewStyle>; edges?: ('top' | 'bottom')[] }) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const inner = padded ? { paddingHorizontal: 20 } : undefined;
+  // Leave room to scroll the last content clear of the floating tab bar and its raised + button,
+  // which grow with the system navigation inset (tall on Android 3-button navigation).
+  const bottomRoom = Math.max(120, 110 + insets.bottom);
   return (
     <SafeAreaView edges={edges ?? ['top']} style={[{ flex: 1, backgroundColor: colors.bg }, style]}>
       {scroll ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[inner, { paddingBottom: 120 }, contentStyle]} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[inner, { paddingBottom: bottomRoom }, contentStyle]} showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>
       ) : (

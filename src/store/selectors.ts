@@ -31,7 +31,7 @@ export function usePeriod(now = new Date()): PeriodSelection {
     }
     return { cycle, range: cycle, label: cycle.label, isCustom: false, isCurrent: cycleOffset === 0 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.cycleMode, settings.cycleStartDay, cycleOffset, customRange?.start, customRange?.end, today]);
+  }, [settings.cycleMode, settings.cycleStartDay, settings.cycleOverrides, cycleOffset, customRange?.start, customRange?.end, today]);
 }
 
 /** Transactions within the selected period, optionally narrowed to the selected account. */

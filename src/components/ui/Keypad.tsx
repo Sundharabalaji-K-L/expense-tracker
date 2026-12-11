@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Icon } from './Icon';
 import { Txt } from './Txt';
@@ -19,13 +19,16 @@ export function applyKey(current: string, key: string): string {
 
 export function Keypad({ value, onChange, onDone, doneLabel = 'Done' }: { value: string; onChange: (v: string) => void; onDone?: () => void; doneLabel?: string }) {
   const { colors } = useTheme();
+  // Scale keys to the screen so the whole pad fits on short phones (44px min tap target, 52px max).
+  const { height } = useWindowDimensions();
+  const keyH = Math.max(44, Math.min(52, Math.round(height * 0.058)));
   const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '.', 'back'];
   const Key = ({ k }: { k: string }) => (
     <Pressable
       testID={`key-${k}`}
       onPress={() => onChange(applyKey(value, k))}
       onLongPress={k === 'back' ? () => onChange('0') : undefined}
-      style={({ pressed }) => ({ width: '31%', height: 52, borderRadius: 12, backgroundColor: pressed ? colors.surface3 : colors.surface2, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' })}
+      style={({ pressed }) => ({ width: '31%', height: keyH, borderRadius: 12, backgroundColor: pressed ? colors.surface3 : colors.surface2, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' })}
     >
       {k === 'back' ? <Icon name="backspace-outline" size={22} color={colors.ink2} /> : <Txt v="h2" style={{ fontSize: 20 }}>{k}</Txt>}
     </Pressable>

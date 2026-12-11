@@ -84,7 +84,7 @@ export default function TransactionEdit() {
   return (
     <Screen scroll={false} edges={['top', 'bottom']}>
       <AppBar title={existing ? 'Edit transaction' : 'Add transaction'} right={<IconButton name="close" onPress={() => router.back()} testID="close-edit" />} />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 12 }}>
         {!existing ? (
           <Segmented
             options={[{ value: 'expense', label: 'Expense', icon: 'arrow-up-right' }, { value: 'income', label: 'Income', icon: 'arrow-down-left' }, { value: 'transfer', label: 'Transfer', icon: 'swap-horizontal' }]}
@@ -152,15 +152,13 @@ export default function TransactionEdit() {
           <FieldRow icon="calendar-clock" label="Date & time" value={format(date, 'EEE, d MMM yyyy · h:mm a')} onPress={() => setDateOpen(true)} testID="date-field" />
           <TextField label="Note (optional)" placeholder={type === 'transfer' ? 'e.g. ATM withdrawal' : 'e.g. Lunch with team'} value={note} onChangeText={setNote} icon="note-text-outline" onFocus={() => setKeypad(false)} testID="note-input" />
         </View>
-
-        {keypad ? (
-          <View style={{ marginTop: 6 }}>
-            <Keypad value={amount} onChange={setAmount} onDone={() => setKeypad(false)} />
-          </View>
-        ) : null}
-        <View style={{ height: 14 }} />
-        <Button label={existing ? 'Save changes' : type === 'transfer' ? 'Record transfer' : `Save ${type}`} icon="check" onPress={save} disabled={amountNum <= 0 || !accountId || (type !== 'transfer' && !categoryId) || (type === 'transfer' && !toAccountId)} testID="save-transaction" />
       </ScrollView>
+
+      {/* Pinned footer: the keypad and save button stay fully on screen while the form above scrolls. */}
+      <View style={{ paddingTop: 8, paddingBottom: 8, gap: 10 }}>
+        {keypad ? <Keypad value={amount} onChange={setAmount} onDone={() => setKeypad(false)} /> : null}
+        <Button label={existing ? 'Save changes' : type === 'transfer' ? 'Record transfer' : `Save ${type}`} icon="check" onPress={save} disabled={amountNum <= 0 || !accountId || (type !== 'transfer' && !categoryId) || (type === 'transfer' && !toAccountId)} testID="save-transaction" />
+      </View>
 
       <AccountSheet visible={accOpen !== null} onClose={() => setAccOpen(null)} title={accOpen === 'to' ? 'Transfer to' : type === 'transfer' ? 'Transfer from' : 'Account'} exclude={accOpen === 'to' ? accountId : accOpen === 'from' && type === 'transfer' ? toAccountId : undefined} balances={balances} onSelect={(a) => (accOpen === 'to' ? setToAccountId(a.id) : setAccountId(a.id))} />
       <CategorySheet visible={catOpen} onClose={() => setCatOpen(false)} kind={kind} selectedId={categoryId} onSelect={(c, s) => { setCategoryId(c.id); setSubcategoryId(s ?? ''); }} />

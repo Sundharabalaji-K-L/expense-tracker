@@ -30,9 +30,12 @@ export default function Settings() {
   const [confirmOut, setConfirmOut] = useState(false);
   const user = useAuth((s) => s.user);
   const syncStatus = useAuth((s) => s.syncStatus);
+  const syncError = useAuth((s) => s.syncError);
   const lastSyncedAt = useAuth((s) => s.lastSyncedAt);
   const toast = useToast();
-  const syncLabel = syncStatus === 'error' ? 'Sync paused. Changes are saved on this phone and will sync automatically.' : syncStatus === 'offline' ? 'Offline · changes will sync when back online' : lastSyncedAt ? `Last synced ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Connecting…';
+  // Say why sync stopped: a permissions error means the cloud database is refusing this account.
+  const permissionDenied = /permission|insufficient/i.test(syncError ?? '');
+  const syncLabel = syncStatus === 'error' ? (permissionDenied ? 'Sync blocked: the cloud database refused access. Changes are saved on this phone and will sync once access is fixed.' : 'Sync paused. Changes are saved on this phone and will sync automatically.') : syncStatus === 'offline' ? 'Offline · changes will sync when back online' : lastSyncedAt ? `Last synced ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Connecting…';
   const syncTone = syncStatus === 'synced' ? 'ok' : syncStatus === 'error' ? 'over' : syncStatus === 'offline' ? 'warn' : 'info';
   const syncPill = syncStatus === 'synced' ? 'Synced' : syncStatus === 'syncing' ? 'Syncing' : syncStatus === 'offline' ? 'Offline' : syncStatus === 'error' ? 'Error' : 'Idle';
   const syncIcon = syncStatus === 'synced' ? 'cloud-check-outline' : syncStatus === 'error' ? 'cloud-alert' : syncStatus === 'offline' ? 'cloud-off-outline' : 'cloud-sync-outline';

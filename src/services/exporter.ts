@@ -55,8 +55,8 @@ export async function exportPDF(html: string, baseName = 'expense-report'): Prom
   return target.uri;
 }
 
-export async function exportBackup(json: string): Promise<string> {
-  const name = safeName('expense-tracker-backup', 'json');
+export async function exportBackup(json: string, baseName = 'expense-tracker-backup'): Promise<string> {
+  const name = safeName(baseName, 'json');
   if (Platform.OS === 'web') {
     webDownload(json, name, 'application/json');
     return name;

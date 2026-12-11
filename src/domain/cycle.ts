@@ -14,17 +14,42 @@ export interface Cycle extends DateRange {
 export interface CycleConfig {
   mode: CycleMode;
   startDay: CycleStartDay;
+  /** Salary-mode only: day-of-month overrides keyed by yyyy-MM (see Settings.cycleOverrides). */
+  overrides?: Record<string, number>;
 }
 
-export function cycleConfigFromSettings(s: Pick<Settings, 'cycleMode' | 'cycleStartDay'>): CycleConfig {
-  return { mode: s.cycleMode, startDay: s.cycleStartDay };
+export function cycleConfigFromSettings(s: Pick<Settings, 'cycleMode' | 'cycleStartDay' | 'cycleOverrides'>): CycleConfig {
+  return { mode: s.cycleMode, startDay: s.cycleStartDay, overrides: s.cycleOverrides };
 }
 
-/** Start date of the cycle that begins in the given month (year, month0). */
+/** yyyy-MM key for a (year, month0) pair; month0 may be out of 0-11 and is normalised. */
+export function monthKey(year: number, month0: number): string {
+  return format(new Date(year, month0, 1), 'yyyy-MM');
+}
+
+/** The default (rule-based) start day for a month, ignoring overrides. */
+export function defaultStartDay(year: number, month0: number, cfg: CycleConfig): number {
+  if (cfg.mode === 'calendar') return 1;
+  const dim = daysInMonth(year, month0);
+  return cfg.startDay === 'last' ? dim : Math.min(Math.max(1, Math.floor(cfg.startDay)), dim);
+}
+
+/** The override day for a month, if one is set and applies (salary mode only). */
+export function overrideDay(year: number, month0: number, cfg: CycleConfig): number | undefined {
+  if (cfg.mode !== 'salary') return undefined;
+  const v = cfg.overrides?.[monthKey(year, month0)];
+  return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+}
+
+/**
+ * Start date of the cycle that begins in the given month (year, month0). Each month's start
+ * always falls inside that month, so cycles never overlap or leave gaps, whatever overrides say.
+ */
 export function cycleStartInMonth(year: number, month0: number, cfg: CycleConfig): Date {
   if (cfg.mode === 'calendar') return new Date(year, month0, 1);
   const dim = daysInMonth(year, month0);
-  const day = cfg.startDay === 'last' ? dim : Math.min(Math.max(1, Math.floor(cfg.startDay)), dim);
+  const o = overrideDay(year, month0, cfg);
+  const day = o !== undefined ? Math.min(Math.max(1, Math.floor(o)), dim) : defaultStartDay(year, month0, cfg);
   return new Date(year, month0, day);
 }
 
@@ -86,8 +111,10 @@ export function cycleDayInfo(cycle: Cycle, now: Date): { dayIndex: number; total
 
 export function describeCycleConfig(cfg: CycleConfig): string {
   if (cfg.mode === 'calendar') return 'Calendar month (1st to last day)';
-  if (cfg.startDay === 'last') return 'Salary cycle · starts on the last day of the month';
-  return `Salary cycle · starts on the ${ordinal(cfg.startDay)}`;
+  const custom = Object.keys(cfg.overrides ?? {}).length;
+  const suffix = custom ? ` · ${custom} custom month${custom === 1 ? '' : 's'}` : '';
+  if (cfg.startDay === 'last') return `Salary cycle · starts on the last day of the month${suffix}`;
+  return `Salary cycle · starts on the ${ordinal(cfg.startDay)}${suffix}`;
 }
 
 export function ordinal(n: number): string {

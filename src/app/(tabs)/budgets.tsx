@@ -37,20 +37,19 @@ export default function Budgets() {
       ) : (
         <>
           <Card>
-            <Row between center={false}>
-              <View>
+            <Row between center={false} gap={12}>
+              {/* flex + minWidth 0 keep the amounts inside the card next to the ring on narrow phones. */}
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt v="caption">Total budget used</Txt>
-                <Row gap={6} style={{ marginTop: 2, alignItems: 'baseline' }}>
-                  <Txt v="h1" tabular>{money(sum.spent)}</Txt>
-                  <Txt v="muted" tabular>/ {money(sum.allocated)}</Txt>
-                </Row>
+                <Txt v="h1" tabular numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ marginTop: 2 }}>{money(sum.spent)}</Txt>
+                <Txt v="muted" tabular numberOfLines={1}>of {money(sum.allocated)}</Txt>
               </View>
               <Ring value={sum.pct} color={tone === 'over' ? colors.expense : tone === 'warn' ? colors.warn : colors.primary} size={62} />
             </Row>
             <ProgressBar value={sum.pct} tone={tone} height={10} />
-            <Row between style={{ marginTop: 8 }}>
-              <Txt v="muted" tabular>{money(Math.max(0, sum.remaining))} remaining</Txt>
-              <Txt v="muted">{sum.pct}% used</Txt>
+            <Row between gap={8} style={{ marginTop: 8 }}>
+              <Txt v="muted" tabular numberOfLines={1} style={{ flexShrink: 1 }}>{money(Math.max(0, sum.remaining))} remaining</Txt>
+              <Txt v="muted" numberOfLines={1}>{sum.pct}% used</Txt>
             </Row>
             {period.isCurrent ? (
               <Txt v="small" color={colors.ink2} style={{ marginTop: 10 }}>

@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
+import { router } from 'expo-router';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useStore } from '@/store/useStore';
 import { useToast } from '@/components/ui/Toast';
-import { ensurePermission, sendBudgetAlert, syncReminderSchedule } from '@/services/notifications';
+import { ensureExactAlarmPermission, ensurePermission, isExpoGo, sendBudgetAlert, sendTestReminder, syncReminderSchedule } from '@/services/notifications';
+import { DEFAULT_REMINDER_NOTE, isAlarmMode } from '@/domain/reminders';
+import { TextField } from '@/components/ui/TextField';
 import { AppBar, Button, Card, Chip, ListItem, Note, Row, Screen, Switch } from '@/components/ui/Primitives';
 import { Icon } from '@/components/ui/Icon';
 import { Txt } from '@/components/ui/Txt';
@@ -16,11 +19,27 @@ export default function NotificationSettings() {
   const r = settings.reminder;
   const b = settings.budgetAlerts;
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(r.note ?? '');
+  const alarm = isAlarmMode(r);
 
   const setReminder = (patch: Partial<typeof r>) => updateSettings({ reminder: { ...r, ...patch } });
   const setAlerts = (patch: Partial<typeof b>) => updateSettings({ budgetAlerts: { ...b, ...patch } });
   const h12 = r.hour % 12 || 12;
   const ampm = r.hour >= 12 ? 'PM' : 'AM';
+
+  const toggleAlarm = async (on: boolean) => {
+    setReminder({ alarm: on });
+    // Alarm reminders need exact timing on Android 12+; this opens the system screen if not yet allowed.
+    if (on && Platform.OS === 'android' && !(await ensureExactAlarmPermission())) {
+      toast('Allow "Alarms & reminders" for this app so reminders ring exactly on time.', { tone: 'warn' });
+    }
+  };
+
+  const testAlarm = async () => {
+    if (Platform.OS === 'web') { router.push('/reminder'); return; }
+    if (await sendTestReminder(10)) toast('Lock your phone: the reminder rings in 10 seconds.', { tone: 'ok' });
+    else toast('Notification permission denied', { tone: 'warn' });
+  };
 
   const test = async () => {
     setBusy(true);
@@ -51,6 +70,11 @@ export default function NotificationSettings() {
             </Pressable>
           </Row>
         </View>
+        <ListItem left={<Icon name="alarm" />} title="Ring like an alarm" subtitle="Loud alarm sound, stays on screen until you respond, rings again twice 5 min apart" right={<Switch value={alarm} onChange={(v) => void toggleAlarm(v)} testID="reminder-alarm-toggle" />} />
+        <View style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+          <TextField label="Reminder note" icon="note-text-outline" placeholder={DEFAULT_REMINDER_NOTE} value={note} onChangeText={setNote} onBlur={() => setReminder({ note: note.trim() })} maxLength={140} multiline testID="reminder-note-input" />
+          <Txt v="caption" style={{ marginTop: 6 }}>Shown on the reminder. Leave empty for the default message.</Txt>
+        </View>
         <View style={{ paddingVertical: 10 }}>
           <Txt v="bodyStrong">Quiet from</Txt>
           <Txt v="muted" style={{ marginBottom: 8 }}>&quot;Remind me later&quot; won&apos;t offer times after this hour.</Txt>
@@ -76,6 +100,8 @@ export default function NotificationSettings() {
       </Card>
 
       <Note tone="info">Reminders are scheduled on the device for the next 7 days and re-planned whenever you add a transaction, so you are never reminded on a day you already logged an expense.</Note>
+      {isExpoGo && alarm ? <Note tone="warn" icon="alert-outline">Expo Go can&apos;t use the alarm sound or alarm channel, so reminders arrive as normal notifications here. Install a development or production build for the full alarm.</Note> : null}
+      <Button label="Test reminder (rings in 10 s)" icon="alarm" variant="secondary" onPress={testAlarm} testID="test-reminder" style={{ marginBottom: 10 }} />
       <Button label="Send test notification" icon="send" variant="secondary" onPress={test} loading={busy} testID="test-notification" />
     </Screen>
   );
