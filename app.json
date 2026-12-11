@@ -52,10 +52,25 @@
         {
           "enforceContrast": false
         }
-      ]
+      ],
+      "expo-sharing",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "expo-navigation-bar": {
+        "enforceContrast": false
+      },
+      "eas": {
+        "projectId": "a47dc3b3-2eef-4a0c-9520-565d7b449e50"
+      }
     }
   }
 }
